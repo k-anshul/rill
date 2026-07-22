@@ -37,6 +37,14 @@ func TestMetricsViewsToplistAgainstDatabricks(t *testing.T) {
 	})
 }
 
+func TestMetricsViewsToplistAgainstPostgres(t *testing.T) {
+	testmode.Expensive(t)
+	rt, instanceID := newPostgresInstance(t)
+	t.Run("testMetricsViewsToplist_measure_filters", func(t *testing.T) {
+		testMetricsViewsToplistWithCatalog_measure_filters(t, rt, instanceID, "", "public")
+	})
+}
+
 func TestMetricsViewsToplistAgainstSnowflake(t *testing.T) {
 	t.Skip("Skipping Snowflake due to disabled test instance")
 	testmode.Expensive(t)

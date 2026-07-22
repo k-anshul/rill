@@ -1,18 +1,24 @@
 package testruntime
 
 import (
+	"compress/gzip"
 	"context"
 	"database/sql"
+	"encoding/csv"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	goruntime "runtime"
+	"strconv"
 	"testing"
 	"time"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/storage/azblob"
+	"github.com/jackc/pgx/v5"
 	"github.com/joho/godotenv"
 	"github.com/rilldata/rill/admin/pkg/pgtestcontainer"
 	"github.com/rilldata/rill/runtime/drivers/clickhouse/testclickhouse"
@@ -183,6 +189,52 @@ var Connectors = map[string]ConnectorAcquireFunc{
 		require.NoError(t, err)
 		_, err = db.Exec(string(sqlFile))
 		require.NoError(t, err)
+
+		adBidsFile, err := os.Open(filepath.Join(testdataPath, "ad_bids", "data", "AdBids.csv.gz"))
+		require.NoError(t, err)
+		defer adBidsFile.Close()
+		gzipReader, err := gzip.NewReader(adBidsFile)
+		require.NoError(t, err)
+		defer gzipReader.Close()
+		csvReader := csv.NewReader(gzipReader)
+		_, err = csvReader.Read() // Skip the header row.
+		require.NoError(t, err)
+
+		pgxConn, err := pgx.Connect(t.Context(), pgc.DatabaseURL)
+		require.NoError(t, err)
+		defer pgxConn.Close(t.Context())
+		count, err := pgxConn.CopyFrom(t.Context(), pgx.Identifier{"ad_bids"}, []string{"id", "timestamp", "publisher", "domain", "bid_price"}, pgx.CopyFromFunc(func() ([]any, error) {
+			record, err := csvReader.Read()
+			if errors.Is(err, io.EOF) {
+				return nil, nil
+			}
+			if err != nil {
+				return nil, err
+			}
+			id, err := strconv.ParseInt(record[0], 10, 32)
+			if err != nil {
+				return nil, fmt.Errorf("failed to parse ad_bids id: %w", err)
+			}
+			timestamp, err := time.Parse(time.RFC3339Nano, record[1])
+			if err != nil {
+				return nil, fmt.Errorf("failed to parse ad_bids timestamp: %w", err)
+			}
+			bidPrice, err := strconv.ParseFloat(record[4], 64)
+			if err != nil {
+				return nil, fmt.Errorf("failed to parse ad_bids bid price: %w", err)
+			}
+			var publisher any = record[2]
+			if record[2] == "" {
+				publisher = nil
+			}
+			var domain any = record[3]
+			if record[3] == "" {
+				domain = nil
+			}
+			return []any{int32(id), timestamp, publisher, domain, bidPrice}, nil
+		}))
+		require.NoError(t, err)
+		require.Equal(t, int64(100000), count)
 
 		ip, err := pgc.Container.ContainerIP(context.Background())
 		require.NoError(t, err)

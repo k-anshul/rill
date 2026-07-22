@@ -64,12 +64,17 @@ func (c *connection) Query(ctx context.Context, stmt *drivers.Statement) (*drive
 		return nil, err
 	}
 
+	query := stmt.Query
+	if len(stmt.Args) > 0 {
+		query = db.Rebind(query)
+	}
+
 	if stmt.DryRun {
-		_, err = db.ExecContext(ctx, fmt.Sprintf("EXPLAIN %s", stmt.Query), stmt.Args...)
+		_, err = db.ExecContext(ctx, fmt.Sprintf("EXPLAIN %s", query), stmt.Args...)
 		return nil, err
 	}
 
-	rows, err := db.QueryxContext(ctx, stmt.Query, stmt.Args...)
+	rows, err := db.QueryxContext(ctx, query, stmt.Args...)
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +112,19 @@ func (c *connection) Head(ctx context.Context, db, schema, table string, limit i
 
 // QuerySchema implements drivers.OLAPStore.
 func (c *connection) QuerySchema(ctx context.Context, query string, args []any) (*runtimev1.StructType, error) {
-	return nil, drivers.ErrNotImplemented
+	db, err := c.getDB(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(args) > 0 {
+		query = db.Rebind(query)
+	}
+	rows, err := db.QueryxContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	return rowsToSchema(rows)
 }
 
 // WithConnection implements drivers.OLAPStore.

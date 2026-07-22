@@ -89,6 +89,7 @@ var spec = drivers.Spec{
 		},
 	},
 	ImplementsSQLStore: true,
+	ImplementsOLAP:     true,
 }
 
 var supabaseSpec = drivers.Spec{
