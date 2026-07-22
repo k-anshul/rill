@@ -1,9 +1,11 @@
 package testruntime
 
 import (
+	"compress/gzip"
 	"context"
 	"database/sql"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -196,6 +198,20 @@ var Connectors = map[string]ConnectorAcquireFunc{
 		_, currentFile, _, _ := goruntime.Caller(0)
 		testdataPath := filepath.Join(currentFile, "..", "testdata")
 		mysqlInitData := filepath.Join(testdataPath, "init_data", "mysql_init_data.sql")
+		adBidsFile, err := os.Open(filepath.Join(testdataPath, "ad_bids", "data", "AdBids.csv.gz"))
+		require.NoError(t, err)
+		defer adBidsFile.Close()
+		adBidsReader, err := gzip.NewReader(adBidsFile)
+		require.NoError(t, err)
+		defer adBidsReader.Close()
+		adBidsCSV := filepath.Join(t.TempDir(), "AdBids.csv")
+		out, err := os.Create(adBidsCSV)
+		require.NoError(t, err)
+		const maxAdBidsCSVSize = 10 << 20
+		bytesWritten, err := io.Copy(out, io.LimitReader(adBidsReader, maxAdBidsCSVSize+1))
+		require.NoError(t, err)
+		require.LessOrEqual(t, bytesWritten, int64(maxAdBidsCSVSize))
+		require.NoError(t, out.Close())
 
 		ctx := context.Background()
 		mysqlContainer, err := mysql.Run(ctx,
@@ -204,6 +220,11 @@ var Connectors = map[string]ConnectorAcquireFunc{
 			mysql.WithPassword("mysql"),
 			mysql.WithDatabase("mysql"),
 			mysql.WithScripts(mysqlInitData),
+			testcontainers.WithFiles(testcontainers.ContainerFile{
+				HostFilePath:      adBidsCSV,
+				ContainerFilePath: "/var/lib/mysql-files/AdBids.csv",
+				FileMode:          0o644,
+			}),
 		)
 		require.NoError(t, err)
 

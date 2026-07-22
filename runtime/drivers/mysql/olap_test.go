@@ -3,6 +3,7 @@ package mysql_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/rilldata/rill/runtime/drivers"
 	"github.com/rilldata/rill/runtime/pkg/activity"
@@ -170,7 +171,7 @@ func testMapScan(t *testing.T, olap drivers.OLAPStore) {
 		{
 			"SELECT date_col FROM all_datatypes WHERE date_col = '2024-02-14'",
 			nil,
-			map[string]any{"date_col": "2024-02-14"},
+			map[string]any{"date_col": time.Date(2024, time.February, 14, 0, 0, 0, 0, time.UTC)},
 		},
 		{
 			"SELECT time_col FROM all_datatypes WHERE time_col = '12:34:56'",
@@ -180,12 +181,12 @@ func testMapScan(t *testing.T, olap drivers.OLAPStore) {
 		{
 			"SELECT datetime_col FROM all_datatypes WHERE datetime_col = '2025-02-14 12:34:56'",
 			nil,
-			map[string]any{"datetime_col": "2025-02-14 12:34:56"},
+			map[string]any{"datetime_col": time.Date(2025, time.February, 14, 12, 34, 56, 0, time.UTC)},
 		},
 		{
 			"SELECT timestamp_col FROM all_datatypes WHERE timestamp_col = '2025-02-14 12:34:56'",
 			nil,
-			map[string]any{"timestamp_col": "2025-02-14 12:34:56"},
+			map[string]any{"timestamp_col": time.Date(2025, time.February, 14, 12, 34, 56, 0, time.UTC)},
 		},
 		{
 			"SELECT year_col FROM all_datatypes WHERE year_col = 2024",
@@ -357,18 +358,18 @@ func testScan(t *testing.T, olap drivers.OLAPStore) {
 			query: "SELECT date_col, datetime_col, timestamp_col, time_col, year_col FROM all_datatypes WHERE int_col = 2147483647",
 			args:  nil,
 			scanFunc: func(rows drivers.Rows) error {
-				var dateCol string
-				var datetimeCol string
-				var timestampCol string
+				var dateCol time.Time
+				var datetimeCol time.Time
+				var timestampCol time.Time
 				var timeCol string
 				var yearCol int64
 
 				require.True(t, rows.Next())
 				err := rows.Scan(&dateCol, &datetimeCol, &timestampCol, &timeCol, &yearCol)
 				require.NoError(t, err)
-				require.Equal(t, "2024-02-14", dateCol)
-				require.Equal(t, "2025-02-14 12:34:56", datetimeCol)
-				require.Equal(t, "2025-02-14 12:34:56", timestampCol)
+				require.Equal(t, time.Date(2024, time.February, 14, 0, 0, 0, 0, time.UTC), dateCol)
+				require.Equal(t, time.Date(2025, time.February, 14, 12, 34, 56, 0, time.UTC), datetimeCol)
+				require.Equal(t, time.Date(2025, time.February, 14, 12, 34, 56, 0, time.UTC), timestampCol)
 				require.Equal(t, "12:34:56", timeCol)
 				require.Equal(t, int64(2024), yearCol)
 				return nil

@@ -92,3 +92,130 @@ INSERT INTO all_datatypes (
     '1970-01-01', '1970-01-01 00:00:00', NULL, '00:00:00', 1970,
     0, B'0', '{}'
 );
+
+-- The following tables are used for runtime/query tests.
+CREATE TABLE ad_bids (
+    id BIGINT,
+    `timestamp` DATETIME(3),
+    publisher VARCHAR(255),
+    domain VARCHAR(255),
+    bid_price DOUBLE
+);
+
+LOAD DATA INFILE '/var/lib/mysql-files/AdBids.csv'
+INTO TABLE ad_bids
+FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
+LINES TERMINATED BY '\n'
+IGNORE 1 LINES
+(id, @timestamp, @publisher, @domain, bid_price)
+SET `timestamp` = STR_TO_DATE(@timestamp, '%Y-%m-%dT%H:%i:%s.%fZ'),
+    publisher = NULLIF(@publisher, ''),
+    domain = NULLIF(@domain, '');
+
+CREATE TABLE timeseries_year (
+    `timestamp` DATETIME,
+    clicks DOUBLE,
+    device VARCHAR(255),
+    publisher VARCHAR(255),
+    country VARCHAR(255)
+);
+
+INSERT INTO timeseries_year
+WITH RECURSIVE seq(n) AS (
+    SELECT 0
+    UNION ALL
+    SELECT n + 1 FROM seq WHERE n < 47
+)
+SELECT TIMESTAMPADD(MONTH, n, '2022-01-01 00:00:00'), 1.0, 'android', 'Google', 'Canada'
+FROM seq;
+
+CREATE TABLE timeseries_dst_backwards (
+    label VARCHAR(255),
+    `timestamp` DATETIME
+);
+
+INSERT INTO timeseries_dst_backwards
+WITH RECURSIVE seq(n) AS (
+    SELECT 0
+    UNION ALL
+    SELECT n + 1 FROM seq WHERE n < 575
+)
+SELECT 'continuous', TIMESTAMPADD(MINUTE, n * 10, '2023-11-03 00:00:00')
+FROM seq;
+
+INSERT INTO timeseries_dst_backwards VALUES
+    ('sparse_hour', '2023-11-05 03:00:00'),
+    ('sparse_hour', '2023-11-05 05:00:00'),
+    ('sparse_hour', '2023-11-05 07:00:00');
+
+INSERT INTO timeseries_dst_backwards
+WITH RECURSIVE seq(n) AS (
+    SELECT 0
+    UNION ALL
+    SELECT n + 1 FROM seq WHERE n < 287
+)
+SELECT 'sparse_day', TIMESTAMPADD(MINUTE, n * 10, '2023-11-02 00:00:00')
+FROM seq;
+
+INSERT INTO timeseries_dst_backwards
+WITH RECURSIVE seq(n) AS (
+    SELECT 0
+    UNION ALL
+    SELECT n + 1 FROM seq WHERE n < 113
+)
+SELECT 'sparse_day', TIMESTAMPADD(MINUTE, n * 10, '2023-11-05 05:00:00')
+FROM seq;
+
+CREATE TABLE timeseries_dst_forwards (
+    label VARCHAR(255),
+    `timestamp` DATETIME
+);
+
+INSERT INTO timeseries_dst_forwards
+WITH RECURSIVE seq(n) AS (
+    SELECT 0
+    UNION ALL
+    SELECT n + 1 FROM seq WHERE n < 575
+)
+SELECT 'continuous', TIMESTAMPADD(MINUTE, n * 10, '2023-03-10 00:00:00')
+FROM seq;
+
+INSERT INTO timeseries_dst_forwards VALUES
+    ('sparse_hour', '2023-03-12 03:00:00'),
+    ('sparse_hour', '2023-03-12 05:00:00'),
+    ('sparse_hour', '2023-03-12 07:00:00');
+
+INSERT INTO timeseries_dst_forwards
+WITH RECURSIVE seq(n) AS (
+    SELECT 0
+    UNION ALL
+    SELECT n + 1 FROM seq WHERE n < 47
+)
+SELECT 'sparse_day', TIMESTAMPADD(HOUR, n, '2023-03-09 00:00:00')
+FROM seq;
+
+INSERT INTO timeseries_dst_forwards
+WITH RECURSIVE seq(n) AS (
+    SELECT 0
+    UNION ALL
+    SELECT n + 1 FROM seq WHERE n < 18
+)
+SELECT 'sparse_day', TIMESTAMPADD(HOUR, n, '2023-03-12 05:00:00')
+FROM seq;
+
+CREATE TABLE timeseries_gaps (
+    clicks DOUBLE,
+    imps INT,
+    `time` DATETIME,
+    `day` DATE,
+    device VARCHAR(255),
+    publisher VARCHAR(255),
+    domain VARCHAR(255),
+    latitude INT,
+    country VARCHAR(255)
+);
+
+INSERT INTO timeseries_gaps VALUES
+    (1.0, 3, '2019-01-01 00:00:00', '2019-01-01', 'android', 'Google', 'google.com', 25, 'Canada'),
+    (1.0, 5, '2019-01-03 00:00:00', '2019-01-03', 'iphone', NULL, 'msn.com', NULL, NULL),
+    (1.0, 3, '2019-01-06 00:00:00', '2019-01-06', 'iphone', NULL, 'msn.com', NULL, NULL);

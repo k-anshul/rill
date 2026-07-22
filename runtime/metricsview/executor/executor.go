@@ -396,6 +396,7 @@ func (e *Executor) Query(ctx context.Context, qry *metricsview.Query, executionT
 	} // TODO if !ok then can log a warning that two phase comparison is not possible with a reason
 
 	e.rewriteApproxComparisons(ast, ok)
+	e.rewriteMySQLComparisons(ast)
 
 	if err := e.rewriteLimitsIntoSubqueries(ast); err != nil {
 		return nil, err
@@ -409,6 +410,8 @@ func (e *Executor) Query(ctx context.Context, qry *metricsview.Query, executionT
 	if err != nil {
 		return nil, err
 	}
+
+	e.rewriteMySQLOrderBy(ast)
 
 	var res *drivers.Result
 	if !pivoting {

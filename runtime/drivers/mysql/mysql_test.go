@@ -1,8 +1,8 @@
 package mysql
 
 import (
-	"fmt"
 	"testing"
+	"time"
 
 	gomysql "github.com/go-sql-driver/mysql"
 	"github.com/stretchr/testify/require"
@@ -69,9 +69,8 @@ func TestResolveGoFormatDSN_Basic(t *testing.T) {
 	cfg.Addr = "127.0.0.1:3306"
 	cfg.DBName = "mydb"
 	cfg.TLSConfig = "preferred"
-	expected := "root:pass@tcp(127.0.0.1:3306)/mydb?tls=preferred"
+	expected := "root:pass@tcp(127.0.0.1:3306)/mydb?parseTime=true&tls=preferred"
 
-	fmt.Println(cfg.FormatDSN())
 	require.Equal(t, expected, goDSN)
 }
 
@@ -89,7 +88,7 @@ func TestResolveGoFormatDSN_SpecialPassword(t *testing.T) {
 	expected := "mysql://test_user:Aa1%20~%60%21%40%23$%25%5E%26%2A%28%29_+-%3D%7B%7D%5B%5D%7C%5C;%3A%27%3C%3E%22,.%2F%3F@localhost:3306/test?ssl-mode=required"
 	require.Equal(t, expected, dsn)
 
-	expectedGo := "test_user:Aa1 ~`!@#$%^&*()_+-={}[]|\\;:'<>\",./?@tcp(localhost:3306)/test?tls=skip-verify"
+	expectedGo := "test_user:Aa1 ~`!@#$%^&*()_+-={}[]|\\;:'<>\",./?@tcp(localhost:3306)/test?parseTime=true&tls=skip-verify"
 	dsnGo, err := cp.resolveGoFormatDSN()
 	require.NoError(t, err)
 	require.Equal(t, expectedGo, dsnGo)
@@ -101,6 +100,8 @@ func TestResolveGoFormatDSN_SpecialPassword(t *testing.T) {
 	cfg.Addr = "localhost:3306"
 	cfg.DBName = "test"
 	cfg.TLSConfig = "skip-verify"
+	cfg.ParseTime = true
+	cfg.Loc = time.UTC
 	require.Equal(t, expectedGo, cfg.FormatDSN())
 
 }

@@ -127,7 +127,21 @@ func (c *connection) Head(ctx context.Context, db, schema, table string, limit i
 
 // QuerySchema implements drivers.OLAPStore.
 func (c *connection) QuerySchema(ctx context.Context, query string, args []any) (*runtimev1.StructType, error) {
-	return nil, drivers.ErrNotImplemented
+	db, err := c.getDB(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, drivers.DefaultQuerySchemaTimeout)
+	defer cancel()
+
+	rows, err := db.QueryxContext(ctx, fmt.Sprintf("SELECT * FROM (%s) AS _schema_query LIMIT 0", query), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	return rowsToSchema(rows)
 }
 
 // WithConnection implements drivers.OLAPStore.
@@ -164,9 +178,7 @@ func rowsToSchema(r *sqlx.Rows) (*runtimev1.StructType, error) {
 func databaseTypeToPB(dbt string, nullable bool) *runtimev1.Type {
 	t := &runtimev1.Type{Nullable: nullable, RawType: dbt}
 	switch strings.ToUpper(dbt) {
-	case "DECIMAL":
-		t.Code = runtimev1.Type_CODE_STRING
-	case "NUMERIC":
+	case "DECIMAL", "NUMERIC":
 		t.Code = runtimev1.Type_CODE_DECIMAL
 	case "BIT":
 		t.Code = runtimev1.Type_CODE_STRING
@@ -313,16 +325,14 @@ func prepareScanDest(schema *runtimev1.StructType) []any {
 			dest = &sql.NullInt64{}
 		case runtimev1.Type_CODE_FLOAT64:
 			dest = &sql.NullFloat64{}
-		case runtimev1.Type_CODE_STRING:
+		case runtimev1.Type_CODE_STRING, runtimev1.Type_CODE_DECIMAL:
 			dest = &sql.NullString{}
 		case runtimev1.Type_CODE_DATE:
-			dest = &sql.NullString{}
+			dest = &sql.NullTime{}
 		case runtimev1.Type_CODE_TIME:
 			dest = &sql.NullString{}
 		case runtimev1.Type_CODE_TIMESTAMP:
-			// the driver does not parse time.Time unless parseTime query param is set.
-			// even when param is set it can scan into string for TIMESTAMP type.
-			dest = &sql.NullString{}
+			dest = &sql.NullTime{}
 		case runtimev1.Type_CODE_JSON:
 			dest = &sql.NullString{}
 		default:

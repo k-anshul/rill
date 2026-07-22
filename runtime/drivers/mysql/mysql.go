@@ -212,6 +212,8 @@ func (c *ConfigProperties) resolveGoFormatDSN() (string, error) {
 	cfg.Addr = addr
 	cfg.DBName = dbName
 	cfg.TLSConfig = tlsConfig
+	cfg.ParseTime = true
+	cfg.Loc = time.UTC
 	return cfg.FormatDSN(), nil
 }
 

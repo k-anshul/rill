@@ -28,6 +28,14 @@ func TestMetricsViewsToplistAgainstBigQuery(t *testing.T) {
 	})
 }
 
+func TestMetricsViewsToplistAgainstMySQL(t *testing.T) {
+	testmode.Expensive(t)
+	rt, instanceID := newMySQLInstance(t)
+	t.Run("testMetricsViewsToplist_measure_filters", func(t *testing.T) {
+		testMetricsViewsToplist_measure_filters(t, rt, instanceID)
+	})
+}
+
 func TestMetricsViewsToplistAgainstDatabricks(t *testing.T) {
 	t.Skip("Skipping Databricks due to disabled test instance")
 	testmode.Expensive(t)

@@ -115,6 +115,49 @@ func TestMetricsViewsComparisonAgainstDuckdb(t *testing.T) {
 		testServer_MetricsViewTimeseries_export_csv(t, rt2, instanceID2)
 	})
 }
+func TestMetricsViewsComparisonAgainstMySQL(t *testing.T) {
+	testmode.Expensive(t)
+
+	rt, instanceID := newMySQLInstance(t)
+	minTime, halfTime, maxTime := adBidsTimeRange(t, rt, instanceID)
+	t.Run("testMetricsViewsComparison_dim_order_comparison_toplist_vs_general_toplist", func(t *testing.T) {
+		testMetricsViewsComparison_dim_order_comparison_toplist_vs_general_toplist(t, rt, instanceID, minTime, halfTime, maxTime)
+	})
+	t.Run("testMetricsViewsComparison_dim_order", func(t *testing.T) {
+		testMetricsViewsComparison_dim_order(t, rt, instanceID, minTime, halfTime, maxTime)
+	})
+	t.Run("testMetricsViewsComparison_dim_order_no_sort_order", func(t *testing.T) {
+		testMetricsViewsComparison_dim_order_no_sort_order(t, rt, instanceID, minTime, halfTime, maxTime)
+	})
+	t.Run("testMetricsViewsComparison_measure_order", func(t *testing.T) {
+		testMetricsViewsComparison_measure_order(t, rt, instanceID, minTime, halfTime, maxTime)
+	})
+	t.Run("testMetricsViewsComparison_measure_filters", func(t *testing.T) {
+		testMetricsViewsComparison_measure_filters(t, rt, instanceID, minTime, halfTime, maxTime)
+	})
+	t.Run("testMetricsViewsComparison_measure_filters_with_compare_no_alias", func(t *testing.T) {
+		testMetricsViewsComparison_measure_filters_with_compare_no_alias(t, rt, instanceID, minTime, halfTime, maxTime)
+	})
+	t.Run("testMetricsViewsComparison_measure_filters_with_compare_base_measure", func(t *testing.T) {
+		testMetricsViewsComparison_measure_filters_with_compare_base_measure(t, rt, instanceID, minTime, halfTime, maxTime)
+	})
+	t.Run("testMetricsViewsComparison_measure_filters_with_compare_aliases", func(t *testing.T) {
+		testMetricsViewsComparison_measure_filters_with_compare_aliases(t, rt, instanceID, minTime, halfTime, maxTime)
+	})
+	t.Run("testMetricsViewsComparison_comparsion_no_dim_values", func(t *testing.T) {
+		testMetricsViewsComparison_comparsion_no_dim_values(t, rt, instanceID)
+	})
+	t.Run("testMetricsViewsComparison_comparsion_having_same_name", func(t *testing.T) {
+		testMetricsViewsComparison_comparsion_having_same_name(t, rt, instanceID, minTime, halfTime, maxTime)
+	})
+	t.Run("testMetricsViewsComparison_general_toplist_having_same_name", func(t *testing.T) {
+		testMetricsViewsComparison_general_toplist_having_same_name(t, rt, instanceID, minTime, halfTime, maxTime)
+	})
+	t.Run("testMetricsViewsComparison_null_dim_values", func(t *testing.T) {
+		testMetricsViewsComparison_null_dim_values(t, rt, instanceID, minTime, halfTime, maxTime)
+	})
+}
+
 func TestMetricsViewsComparisonAgainstStarRocks(t *testing.T) {
 	testmode.Expensive(t)
 
